@@ -552,15 +552,15 @@ group('9. DSH 专有块：diff 卡 / 终端块 / 脚注')
     + '<div data-code-block-banner="true"><div class="heading"><span class="language">diff</span></div>'
     + '<div class="actions"><button type="button">复制</button></div></div>'
     + '<div class="body">'
-    + '<div class="_line_17vb8_13 _path_17vb8_28">a/b.ts</div>'
-    + '<div class="_line_17vb8_13 _context_17vb8_58">const a = 1</div>'
-    + '<div class="_line_17vb8_13 _del_17vb8_38">const b = 2</div>'
-    + '<div class="_line_17vb8_13 _add_17vb8_48">const b = 3</div>'
+    + '<div class="_1fij1G_line _1fij1G_path">a/b.ts</div>'
+    + '<div class="_1fij1G_line _1fij1G_context">const a = 1</div>'
+    + '<div class="_1fij1G_line _1fij1G_del">const b = 2</div>'
+    + '<div class="_1fij1G_line _1fij1G_add">const b = 3</div>'
     + '<button type="button" class="expand">展开</button>'
     + '</div></div></div></div></div>',
   )
   eq(
-    'diff 卡还原成 ```diff 围栏（横幅与展开按钮不进正文）',
+    'diff 卡还原成 ```diff 围栏（0.3.0 只有 hashed 类名、没有 data-diff-line；横幅与展开按钮不进正文）',
     markdownOfSelection(dom, 't'),
     '```diff\na/b.ts\n  const a = 1\n- const b = 2\n+ const b = 3\n```',
   )
@@ -569,12 +569,12 @@ group('9. DSH 专有块：diff 卡 / 终端块 / 脚注')
   const dom = withDom(
     '<div data-conversation-session="s1"><div data-conversation-scroll="">'
     + '<div data-chat-flow-key="3:tool"><div id="t" data-terminal="" data-body="">'
-    + '<div class="header_x_header_1">'
+    + '<div class="header_x_header_1" data-terminal-banner="">'
     + '<div class="prompt_x_prompt_2"><span class="runStateLabel_x_3">已完成</span>'
     + '<div class="promptLine_x_4"><span class="cwd_x_5">$</span><span class="command_x_6">npm test</span></div></div>'
     + '<span class="status_x_7">exit 1</span><button type="button">复制</button>'
     + '</div>'
-    + '<div class="output_x_output_8">'
+    + '<div class="output_x_output_8" data-terminal-output="">'
     + '<div class="line_x_line_9"><span>PASS a</span></div>'
     + '<div class="line_x_line_9"></div>'
     + '<div class="line_x_line_9"><span>FAIL b</span></div>'
@@ -585,6 +585,35 @@ group('9. DSH 专有块：diff 卡 / 终端块 / 脚注')
     '终端块还原成围栏：命令行 + 输出，输出里的空行保真',
     markdownOfSelection(dom, 't'),
     '```\n$ npm test\nPASS a\n\nFAIL b\n```',
+  )
+}
+{
+  // 0.3.0's CordisDefineRow (a transcript tool card) sets data-terminal="true"
+  // when its package is removed. Unlike TerminalBlock it has no terminal
+  // banner, so it must not be taken for a terminal widget.
+  const dom = withDom(
+    '<div data-conversation-session="s1"><div data-conversation-scroll="">'
+    + '<div data-chat-flow-key="3:tool"><div id="t" class="_card_cordis" data-tool="cordis_define" data-state="active" data-terminal="true" data-cordis-status="removed">'
+    + '<div class="_row_cordis"><span class="_title_cordis">定义插件</span><span class="_separator_cordis" aria-hidden="true"></span>'
+    + '<span class="_name_cordis">my-plugin</span><span class="_readout_cordis"><span class="_statusLabel_cordis">已移除</span></span></div>'
+    + '<div class="_body_cordis"><section class="_sourceCard_cordis"><div class="_sourcePanel_cordis">'
+    + '<div class="md-code-block"><div data-code-block-banner="true"><div class="heading"><span class="language">javascript</span></div></div>'
+    + '<div data-code-block-content="true"><pre class="shiki"><code><span class="line">export const x = 1</span></code></pre></div></div>'
+    + '</div></section></div></div></div></div></div>',
+  )
+  eq(
+    'CordisDefineRow 的 data-terminal=true 不是终端块（0.3.0 removed 状态）：整卡仍按普通 Markdown 序列化',
+    markdownOfSelection(dom, 't'),
+    '定义插件my-plugin已移除\n\n```javascript\nexport const x = 1\n```',
+  )
+  const doc = dom.window.document
+  const code = doc.querySelector('#t pre code')
+  const whole = doc.createRange()
+  whole.selectNodeContents(code)
+  eq(
+    'CordisDefineRow 内的整段代码仍走代码块路径（不被 data-terminal 误当 widget）',
+    I.markdownFromRange(whole),
+    '```javascript\nexport const x = 1\n```',
   )
 }
 {
@@ -694,13 +723,13 @@ group('10. 组合场景：一条用户气泡 + 一条混合内容的助手消息
     + '<p>先看结论<sup>1</sup>：用 <code>*args</code> 收集位置参数。</p>'
     + '<div class="md-code-block"><div data-code-block-banner="true"><div class="infostring">python</div></div>'
     + '<div data-code-block-content="true"><pre class="shiki"><code><span class="line">def f(*args): pass</span></code></pre></div></div>'
-    + '<div data-terminal="" data-body=""><div class="header_x_header_1"><div class="prompt_x_prompt_2">'
+    + '<div data-terminal="" data-body=""><div class="header_x_header_1" data-terminal-banner=""><div class="prompt_x_prompt_2">'
     + '<div class="promptLine_x_3"><span class="cwd_x_4">$</span><span class="command_x_5">python a.py</span></div>'
     + '</div><button type="button">复制</button></div>'
-    + '<div class="output_x_output_6"><div class="line_x_line_7"><span>ok</span></div></div></div>'
+    + '<div class="output_x_output_6" data-terminal-output=""><div class="line_x_line_7"><span>ok</span></div></div></div>'
     + '<div data-diff="" class="md-code-block"><div data-code-block-banner="true">'
     + '<div class="heading"><span class="language">diff</span></div></div>'
-    + '<div class="body"><div class="_line_1 _del_1">old</div><div class="_line_1 _add_1">new</div></div></div>'
+    + '<div class="body"><div class="_1fij1G_line _1fij1G_del">old</div><div class="_1fij1G_line _1fij1G_add">new</div></div></div>'
     + '<p>参考<sup>1</sup>。</p>'
     + '<section data-footnotes=""><h2 class="sr-only">脚注</h2><ol><li><p>Python 文档 ↩</p></li></ol></section>'
     + '</div></div></div></div>',

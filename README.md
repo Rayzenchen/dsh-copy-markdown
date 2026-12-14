@@ -13,7 +13,7 @@
 
 ## 安装
 
-**要求**：DeepSeek Harness `0.2.2-rc.3` 或更新（插件清单里用 `engines.dsh` 声明了这个范围，
+**要求**：DeepSeek Harness `0.3.0-rc.2` 或更新（插件清单里用 `engines.dsh: ^0.3.0-rc.2` 声明了这个范围，
 更老的版本会在安装时被拒绝）。纯 JavaScript，没有构建步骤 —— 从 git 安装不需要额外的
 `allowBuilds` 许可。
 
@@ -74,14 +74,14 @@ source.isTranscriptRange(range)   // 该选区是否落在对话正文里
 ## 怎么做到的
 
 序列化器遍历的是**克隆出来的 DOM**：一次选区是任意的 DOM 区间，只有渲染树还知道它的边界。
-能做到精确还原，靠的是渲染树里这些结构事实（已在 `0.2.2-rc.5` 的安装包里逐项核对）：
+能做到精确还原，靠的是渲染树里这些结构事实（已在 `0.3.0-rc.2` 的安装包里逐项核对）：
 
 | 渲染形态 | DOM 特征 | 还原方式 |
 |---|---|---|
 | 数学公式 | KaTeX 输出：MathML 臂里带 `<annotation encoding="application/x-tex">`，视觉臂 `.katex-html` 是 `aria-hidden` | 读 annotation 拿回 TeX；`aria-hidden` 臂被跳过，不会重复计入 |
 | 代码块 | 高亮只是嵌套 `<span>`；语言在 `[data-code-block-banner]` 的横幅里 | `textContent` 就是源码 + 语言 ⇒ 围栏；横幅整块跳过 |
-| diff 卡 | 卡根 `[data-diff]`，行带 `data-diff-line`（旧版只有类名） | 按行类型拼回 `- `/`+ `/`  `，整体写成 ```` ```diff ```` |
-| 终端块 | 根 `[data-terminal]`：命令头 + 每个输出行是独立 `div` | 命令 + 输出写进一个围栏，空行保真 |
+| diff 卡 | 卡根 `[data-diff]`，行类型在 hashed 类名的 `add` / `del` / `context` / `path` / `gap` 里（也兼容 `data-diff-line`） | 按行类型拼回 `- `/`+ `/`  `，整体写成 ```` ```diff ```` |
+| 终端块 | 根 `[data-terminal]` 且含 `[data-terminal-banner]` 头：命令头 + 每个输出行是独立 `div` | 命令 + 输出写进一个围栏，空行保真 |
 | 脚注 | 引用是裸的 `<sup>1</sup>`，定义在 `section[data-footnotes] > ol > li` | 引用 → `[^1]`，定义 → `[^1]: …`，`↩` 回链与 `sr-only` 文本丢弃 |
 | 其余 Markdown | 标题/列表/表格/引用/行内样式都是语义标签 | 按标签还原；按钮/图标/svg/`aria-hidden` 一律跳过 |
 
@@ -167,14 +167,17 @@ KaTeX 升级后重跑 `node tools/gen-unicode-tex.mjs --write` 即可。
 ```sh
 npm install
 node --check client.js && node --check index.js
-node tools/verify-core.mjs      # 152 项断言
+node tools/verify-core.mjs      # 154 项断言
 ```
+
+后两步也可以用 `npm test` 一起运行。
 
 自检覆盖：行内/块级公式、KaTeX 错误回退、局部公式重建、片段等价性（用 KaTeX 重渲染后与原 MathML
 子树逐节点比对）、公式选区的各种边界、标题/代码/列表/嵌套列表/引用/表格/行内样式/任务列表、
 代码块横幅与语言、反引号升级围栏、表格竖线转义、局部选区的加粗吸附、正文与输入框的区域判定、
 字面转义各条规则、链接与图片、表格对齐、`mark`/`u`/`sup`/`sub`、diff 卡/终端块/脚注（含 sr-only
-标题、`↩` 回链、多段定义）、端到端的 copy 事件（接管、`preventDefault`、输入框内不接管），以及
+标题、`↩` 回链、多段定义）、CordisDefineRow 的 `data-terminal` 误匹配回归、端到端的 copy 事件
+（接管、`preventDefault`、输入框内不接管），以及
 大量文本下的线性耗时。
 
 `jsdom` 和 `katex` 是 devDependencies：前者提供真实 DOM，后者用来做片段等价性比对（版本与 DSH
@@ -184,10 +187,10 @@ node tools/verify-core.mjs      # 152 项断言
 
 | 项 | 值 |
 |---|---|
-| 声明支持 | DSH `>=0.2.2-rc.3 <0.3.0`（`engines.dsh`） |
-| 最近核对 | DSH `0.2.2-rc.5` |
+| 声明支持 | DSH `^0.3.0-rc.2`（`engines.dsh`） |
+| 最近核对 | DSH `0.3.0-rc.2` |
 | 对话区域 | `data-conversation-session`、`data-composer-seat`、`data-chat-flow-key`、`data-chat-turn`、`data-chat-flow`、`data-chat-flow-kind`（`user` / `steering`） |
-| 内容块 | `data-code-block-banner`、`data-code-block-content`、`data-diff` / `data-diff-line`、`data-terminal`、`data-footnotes` |
+| 内容块 | `data-code-block-banner`、`data-code-block-content`、`data-diff`（行类型为 hashed 类名，也兼容 `data-diff-line`）、`data-terminal`（带 `data-terminal-banner`）、`data-footnotes` |
 | 公式 | KaTeX 的 `.katex-mathml annotation[encoding="application/x-tex"]`，视觉臂 `.katex-html` 为 `aria-hidden` |
 
 这些接缝没有官方的兼容承诺：DSH 升级后如果改名，功能会静默退化成"浏览器默认复制"。升级 DSH

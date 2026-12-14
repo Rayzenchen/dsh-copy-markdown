@@ -14,8 +14,8 @@ starting with `- `, a stray `$5 … $10`) is escaped, so it is not re-parsed int
 
 ## Install
 
-**Requires** DeepSeek Harness `0.2.2-rc.3` or newer — the manifest declares an `engines.dsh` range and
-older releases refuse the install. The plugin is plain JavaScript with no build step, so installing
+**Requires** DeepSeek Harness `0.3.0-rc.2` or newer — the manifest declares `engines.dsh: ^0.3.0-rc.2`
+and older releases refuse the install. The plugin is plain JavaScript with no build step, so installing
 from git needs no `allowBuilds` permission.
 
 From GitHub (`v1.0.0` is a tag; omit it to track `main`):
@@ -78,14 +78,14 @@ When the service is missing, fall back to plain text — nothing breaks.
 
 The serializer walks a **cloned DOM**, because a selection is an arbitrary DOM range and the rendered
 tree is the only thing that still knows its boundaries. Precision comes from a handful of structural
-facts in the rendered tree (all re-checked against the installed `0.2.2-rc.5` build):
+facts in the rendered tree (all re-checked against the installed `0.3.0-rc.2` build):
 
 | Rendered form | DOM fact | Reconstruction |
 |---|---|---|
 | Math | KaTeX emits `<annotation encoding="application/x-tex">` inside the MathML arm; the visual `.katex-html` arm is `aria-hidden` | Read the annotation for the TeX; skip the visual arm so a formula never counts twice |
 | Code block | Highlighting is just nested `<span>`s; the language lives in the `[data-code-block-banner]` banner | `textContent` is the source; skip the banner |
-| Diff card | Root `[data-diff]`, rows carry `data-diff-line` | Rebuild `- `/`+ `/`  ` by row kind, wrap in a ```` ```diff ```` fence |
-| Terminal block | Root `[data-terminal]`: a prompt header plus one `div` per output line | One fence with the command and output lines; blank lines preserved |
+| Diff card | Root `[data-diff]`; row kinds live in hashed class names `add` / `del` / `context` / `path` / `gap` (`data-diff-line` is also accepted) | Rebuild `- `/`+ `/`  ` by row kind, wrap in a ```` ```diff ```` fence |
+| Terminal block | Root `[data-terminal]` with a `[data-terminal-banner]` header: a prompt line plus one `div` per output line | One fence with the command and output lines; blank lines preserved |
 | Footnotes | Bare `<sup>1</sup>` references, definitions in `section[data-footnotes] > ol > li` | `[^1]` references and `[^1]: …` definitions; `↩` backlinks and `sr-only` text dropped |
 | Everything else | Headings, lists, tables, quotes and inline styles are semantic tags | Rebuilt from the tags; buttons, icons, svg and `aria-hidden` nodes skipped |
 
@@ -138,15 +138,18 @@ signatures (478, covering font attributes such as `\mathbf`). Re-run
 ```sh
 npm install
 node --check client.js && node --check index.js
-node tools/verify-core.mjs      # 152 assertions
+node tools/verify-core.mjs      # 154 assertions
 ```
+
+The last two commands are also available as `npm test`.
 
 The suite covers inline and display math, KaTeX error fallback, partial-formula reconstruction, fragment
 equivalence (re-rendered with KaTeX and compared node by node against the source MathML subtree), many
 selection edge cases, headings/lists/quotes/tables/inline styles/task lists, code-block banners and
 languages, fence upgrades, table escaping, bold snapping, transcript-versus-composer detection, every
 escaping rule, links and images, table alignment, `mark`/`u`/`sup`/`sub`, diff cards, terminal blocks,
-footnotes, the end-to-end copy event, and linear timing on large selections.
+footnotes, the CordisDefineRow `data-terminal` false-match regression, the end-to-end copy event, and
+linear timing on large selections.
 
 `jsdom` and `katex` are devDependencies: the former supplies a real DOM, the latter backs the fragment
 equivalence check (kept at the same version as the KaTeX shipped in Harness).
@@ -155,10 +158,10 @@ equivalence check (kept at the same version as the KaTeX shipped in Harness).
 
 | Item | Value |
 |---|---|
-| Declared support | DSH `>=0.2.2-rc.3 <0.3.0` (`engines.dsh`) |
-| Last checked | DSH `0.2.2-rc.5` |
+| Declared support | DSH `^0.3.0-rc.2` (`engines.dsh`) |
+| Last checked | DSH `0.3.0-rc.2` |
 | Transcript | `data-conversation-session`, `data-composer-seat`, `data-chat-flow-key`, `data-chat-turn`, `data-chat-flow`, `data-chat-flow-kind` (`user` / `steering`) |
-| Content blocks | `data-code-block-banner`, `data-code-block-content`, `data-diff` / `data-diff-line`, `data-terminal`, `data-footnotes` |
+| Content blocks | `data-code-block-banner`, `data-code-block-content`, `data-diff` (row kinds as hashed classes, also accepts `data-diff-line`), `data-terminal` (with `data-terminal-banner`), `data-footnotes` |
 | Math | KaTeX `.katex-mathml annotation[encoding="application/x-tex"]`; `.katex-html` is `aria-hidden` |
 
 These seams carry no compatibility promise: if a Harness release renames them, copying silently falls

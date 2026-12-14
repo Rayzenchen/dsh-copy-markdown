@@ -29,8 +29,11 @@
   "bugs": {
     "url": "https://github.com/Rayzenchen/dsh-copy-markdown/issues"
   },
+  "scripts": {
+    "test": "node --check client.js && node --check index.js && node tools/verify-core.mjs"
+  },
   "engines": {
-    "dsh": ">=0.2.2-rc.3 <0.3.0",
+    "dsh": "^0.3.0-rc.2",
     "node": ">=20"
   },
   "meta": {
@@ -58,7 +61,7 @@
   ],
   "devDependencies": {
     "jsdom": "^29.1.1",
-    "katex": "0.16.47"
+    "katex": "0.18.7"
   },
   "dsh": {
     "bundle": {

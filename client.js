@@ -1016,8 +1016,30 @@ window.__ModuleLoader__.load({
      * paragraphs.
      * ---------------------------------------------------------------- */
 
-    /** Roots whose source is not their text. */
+    /** Candidate roots whose source is not their text; `widgetAncestorOf` checks them. */
     const WIDGET_SELECTOR = '[data-diff], [data-terminal], [data-footnotes]'
+
+    /**
+     * The nearest ancestor that is a real widget root.
+     *
+     * `[data-terminal]` is not a private hook: the Cordis definition card
+     * (`CordisDefineRow`) also carries `data-terminal="true"` when its package
+     * is removed. Only a terminal block with a `[data-terminal-banner]` header
+     * is ours, so skip other candidates and keep walking up the tree.
+     */
+    function widgetAncestorOf(el) {
+      let cursor = el !== null && el !== undefined && typeof el.closest === 'function'
+        ? el.closest(WIDGET_SELECTOR)
+        : null
+      while (cursor !== null) {
+        if (isFootnoteSection(cursor) || isDiffCard(cursor) || isTerminal(cursor)) return cursor
+        const parent = cursor.parentElement
+        cursor = parent !== null && parent !== undefined && typeof parent.closest === 'function'
+          ? parent.closest(WIDGET_SELECTOR)
+          : null
+      }
+      return null
+    }
 
     /**
      * The widget a range covers completely, or null.
@@ -1033,8 +1055,8 @@ window.__ModuleLoader__.load({
       const end = elementOf(range.endContainer)
       if (start === null || end === null || typeof start.closest !== 'function') return null
       if (typeof end.closest !== 'function') return null
-      const root = start.closest(WIDGET_SELECTOR)
-      if (root === null || root !== end.closest(WIDGET_SELECTOR)) return null
+      const root = widgetAncestorOf(start)
+      if (root === null || root !== widgetAncestorOf(end)) return null
       const selected = normalizeText(rangeText(range))
       if (selected === '' || selected !== normalizeText(root.textContent ?? '')) return null
       return root
@@ -1109,7 +1131,10 @@ window.__ModuleLoader__.load({
     }
 
     function isTerminal(el) {
-      return typeof el.hasAttribute === 'function' && el.hasAttribute('data-terminal')
+      if (typeof el.hasAttribute !== 'function' || !el.hasAttribute('data-terminal')) return false
+      // The CordisDefineRow tool card also sets data-terminal (when removed);
+      // a real TerminalBlock always carries its header banner.
+      return typeof el.querySelector === 'function' && el.querySelector('[data-terminal-banner]') !== null
     }
 
     /** One terminal line: its spans joined with the space the layout implies. */
@@ -1337,7 +1362,7 @@ window.__ModuleLoader__.load({
      */
     const TEX_OF_CHAR = new Map(Object.entries({
       // GENERATED:START — do not edit by hand; run tools/gen-unicode-tex.mjs
-      // Derived from KaTeX 0.16.47 (tools/gen-unicode-tex.mjs).
+      // Derived from KaTeX 0.18.7 (tools/gen-unicode-tex.mjs).
       '#': '\\#', '$': '\\$', '%': '\\%', '&': '\\&', '\\': '\\backslash', '_': '\\_', '{': '\\{',
       '}': '\\}', ' ': '\\space', '£': '\\pounds', '¥': '\\yen', '§': '\\S', '©': '\\copyright',
       '¬': '\\neg', '®': '\\circledR', '°': '\\degree', '±': '\\pm', '¶': '\\P', 'Æ': '\\text{\\AE}',
@@ -2004,7 +2029,7 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * `mathvariant` → the macro that produced it (checked against KaTeX 0.16.47:
+     * `mathvariant` → the macro that produced it (checked against KaTeX 0.18.7:
      * `\mathbf` → `bold`, `\boldsymbol` → `bold-italic`, …). The variant lives in
      * an ATTRIBUTE, not in the text, so ignoring it is what made a partial copy of
      * `\mathbb{R}` come back as a bare `R`.
@@ -2581,13 +2606,13 @@ window.__ModuleLoader__.load({
       const text = rangeText(range)
       if (text === '') return null
       const pre = start.closest('pre')
-      if (pre !== null && pre === end.closest('pre') && pre.closest(WIDGET_SELECTOR) === null) {
+      if (pre !== null && pre === end.closest('pre') && widgetAncestorOf(pre) === null) {
         const code = pre.querySelector('code') ?? pre
         if (normalizeText(code.textContent ?? '') === normalizeText(text)) return serializeCodeBlock(pre)
         return text
       }
       const span = start.closest('code')
-      if (span !== null && span === end.closest('code') && span.closest(WIDGET_SELECTOR) === null) {
+      if (span !== null && span === end.closest('code') && widgetAncestorOf(span) === null) {
         const whole = span.textContent ?? ''
         return normalizeText(whole) === normalizeText(text) ? inlineCode(whole) : text
       }
