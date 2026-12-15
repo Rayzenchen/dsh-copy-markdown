@@ -17,10 +17,10 @@
 更老的版本会在安装时被拒绝）。纯 JavaScript，没有构建步骤 —— 从 git 安装不需要额外的
 `allowBuilds` 许可。
 
-从 GitHub 安装（`v1.0.0` 是标签，也可以省略跟 `main`）：
+从 GitHub 安装（`v1.0.1` 是标签，也可以省略跟 `main`）：
 
 ```sh
-dsh plugin --profile <profile> add github:Rayzenchen/dsh-copy-markdown#v1.0.0
+dsh plugin --profile <profile> add github:Rayzenchen/dsh-copy-markdown#v1.0.1
 ```
 
 从本地目录安装：

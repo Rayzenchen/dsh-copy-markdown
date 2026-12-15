@@ -18,10 +18,10 @@ starting with `- `, a stray `$5 … $10`) is escaped, so it is not re-parsed int
 and older releases refuse the install. The plugin is plain JavaScript with no build step, so installing
 from git needs no `allowBuilds` permission.
 
-From GitHub (`v1.0.0` is a tag; omit it to track `main`):
+From GitHub (`v1.0.1` is a tag; omit it to track `main`):
 
 ```sh
-dsh plugin --profile <profile> add github:Rayzenchen/dsh-copy-markdown#v1.0.0
+dsh plugin --profile <profile> add github:Rayzenchen/dsh-copy-markdown#v1.0.1
 ```
 
 From a local checkout:
